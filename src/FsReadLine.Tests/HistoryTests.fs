@@ -66,5 +66,20 @@ type HistoryTests() =
     |> assertRead [ "a"; "b"; "b" ]
 
   [<TestMethod>]
+  member _.``Up after a recalled line runs starts from the newest line``() =
+    lines [ "a"; "b"; "c" ] @ [ upKey; upKey; enterKey; upKey; upKey; enterKey ]
+    |> assertRead [ "a"; "b"; "c"; "b"; "c" ]
+
+  [<TestMethod>]
+  member _.``Down after a recalled line runs finds nothing newer``() =
+    lines [ "a"; "b" ] @ [ upKey; upKey; enterKey; downKey; enterKey ]
+    |> assertRead [ "a"; "b"; "a"; "" ]
+
+  [<TestMethod>]
+  member _.``Up after a blank line starts from the newest line``() =
+    lines [ "a"; "b" ] @ [ upKey; ctrl 'u'; enterKey; upKey; enterKey ]
+    |> assertRead [ "a"; "b"; ""; "b" ]
+
+  [<TestMethod>]
   member _.``Blank lines stay out of the history``() =
     lines [ "a"; " " ] @ [ upKey; enterKey ] |> assertRead [ "a"; ""; "a" ]

@@ -245,6 +245,12 @@ let keyHandle ctx (info: ConsoleKeyInfo) =
   | ConsoleKey.Escape -> ()
   | _ -> info.KeyChar |> writeChar ctx
 
+(* Moves back past the newest line, where the next Up starts. The front of
+   FwdList is the line on screen, and the rest are newer ones. *)
+let private rewindHistory ctx =
+  let h = ctx.History
+  ctx.History <- { FwdList = []; BwdList = List.rev h.FwdList @ h.BwdList }
+
 let private updateHistory ctx cmdline =
   ctx.History <- ctx.History.Add cmdline
 
@@ -266,6 +272,7 @@ let private readCmdLine ctx =
 let private readFromKeyboard ctx =
   Terminal.current.Write ctx.Prompt
   let cmdline = readCmdLine ctx
+  rewindHistory ctx
   if String.IsNullOrWhiteSpace cmdline then ""
   else updateHistory ctx cmdline; cmdline
 
