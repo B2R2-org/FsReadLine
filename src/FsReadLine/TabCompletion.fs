@@ -45,7 +45,8 @@ type TabCompletion(cmds) =
     else cmd.StartsWith(input)
 
   member _.Candidates input =
-    if String.length input = 0 then [||]
+    if String.length input = 0 then
+      [||]
     else
       let prefix = input.[0]
       match Map.tryFind prefix prefixMap with

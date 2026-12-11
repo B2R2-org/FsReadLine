@@ -124,7 +124,8 @@ let wordLeft ctx action =
     if not (isStartOfLine ctx) && ctx.CursorPos > targetPos then
       action ctx
       loop ctx
-    else ()
+    else
+      ()
   loop ctx
 
 let getNextWordPosition ctx =
@@ -139,7 +140,8 @@ let wordRight ctx action =
     if not (isEndOfLine ctx) && ctx.CursorPos < targetPos then
       action ctx
       loop ctx
-    else ()
+    else
+      ()
   loop ctx
 
 let rec removeFromBeginToCursor ctx =
@@ -164,7 +166,8 @@ let prevHistory ctx =
     clearLine ctx
     writeStr ctx cmd
     ctx.History <- { h with FwdList = cmd :: h.FwdList; BwdList = rest }
-  | [] -> ()
+  | [] ->
+    ()
 
 let nextHistory ctx =
   let h = ctx.History
@@ -176,7 +179,8 @@ let nextHistory ctx =
   | [ cmd ] ->
     ctx.History <- { h with FwdList = []; BwdList = cmd :: h.BwdList }
     clearLine ctx
-  | [] -> ()
+  | [] ->
+    ()
 
 let appendNewLines cnt =
   Seq.replicate cnt Environment.NewLine
