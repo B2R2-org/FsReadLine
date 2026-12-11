@@ -77,6 +77,12 @@ type CompletionTests() =
     Assert.AreEqual<string>("git add", line)
 
   [<TestMethod>]
+  member _.``Tab leaves out empty and null commands``() =
+    let line, candidates = complete [ ""; null; "help" ] "he"
+    Assert.AreEqual<string>("help", line)
+    Assert.AreEqual<string list>([ "help" ], candidates)
+
+  [<TestMethod>]
   member _.``The default callback lists the candidates under the line``() =
     let term, reader =
       typed "he" @ [ tabKey; enterKey ] |> Session.start 40 cmds

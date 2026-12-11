@@ -24,6 +24,8 @@
 
 namespace B2R2.FsReadLine
 
+open System
+
 type TabCompletion(cmds) =
   let updatePrefixMap (cmd: string) map =
     let prefix = cmd[0]
@@ -38,7 +40,10 @@ type TabCompletion(cmds) =
     | [] -> map
 
   /// Prefix character to the list of cmd strings that start with the prefix.
-  let prefixMap = buildPrefixMap Map.empty cmds
+  let prefixMap =
+    cmds
+    |> List.filter (String.IsNullOrEmpty >> not)
+    |> buildPrefixMap Map.empty
 
   let cmdFilter input cmd =
     if String.length input >= String.length cmd then false
