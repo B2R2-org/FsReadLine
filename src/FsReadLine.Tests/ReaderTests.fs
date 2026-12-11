@@ -46,6 +46,18 @@ type ReaderTests() =
     Assert.AreEqual<string list>([ "> Xabcdefg"; "hijkl" ], term.Screen)
 
   [<TestMethod>]
+  member _.``ReadLine reads redirected input line by line``() =
+    let _, reader = Session.startRedirected [ "a"; " "; "b" ]
+    let lines = List.init 4 (fun _ -> reader.ReadLine())
+    Assert.AreEqual<string list>([ "a"; ""; "b"; null ], lines)
+
+  [<TestMethod>]
+  member _.``ReadLine shows no prompt for redirected input``() =
+    let term, reader = Session.startRedirected [ "a" ]
+    reader.ReadLine() |> ignore
+    Assert.AreEqual<string list>([], term.Screen)
+
+  [<TestMethod>]
   member _.``UpdatePrompt changes the prompt of the next line``() =
     let term, reader =
       typed "a" @ [ enterKey ] @ typed "b" @ [ enterKey ] |> Session.start 40 []

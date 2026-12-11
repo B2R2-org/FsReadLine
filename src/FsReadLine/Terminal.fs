@@ -37,8 +37,15 @@ type internal ITerminal =
   /// Gets the number of columns.
   abstract BufferWidth: int
 
+  /// Tells whether the input comes from a file or a pipe rather than from the
+  /// keyboard.
+  abstract IsInputRedirected: bool
+
   /// Reads a key without showing it.
   abstract ReadKey: unit -> ConsoleKeyInfo
+
+  /// Reads a line from redirected input, or returns null at its end.
+  abstract ReadLine: unit -> string
 
   /// Writes the string at the cursor.
   abstract Write: str: string -> unit
@@ -62,7 +69,11 @@ type internal ConsoleTerminal() =
 
     member _.BufferWidth = Console.BufferWidth
 
+    member _.IsInputRedirected = Console.IsInputRedirected
+
     member _.ReadKey() = Console.ReadKey(true)
+
+    member _.ReadLine() = Console.In.ReadLine()
 
     member _.Write str = Console.Write str
 

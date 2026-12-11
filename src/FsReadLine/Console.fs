@@ -62,5 +62,8 @@ type Console(prompt, cmds, [<Optional>] callback: ICallback) =
   member _.SetCancelKeyHandler handler =
     ReadLine.addCancelEventHandler ctx handler
 
+  /// Reads a line, which is empty when it is blank. When the input is
+  /// redirected, it reads the next line of the input without a prompt, and
+  /// returns null at the end of the input.
   member _.ReadLine() =
     ReadLine.read ctx

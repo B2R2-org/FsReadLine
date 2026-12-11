@@ -28,13 +28,16 @@ open System
 open System.Collections.Generic
 open B2R2.FsReadLine
 
-/// Represents a terminal of the given width that reads the given keys. It
-/// keeps what is written on rows that wrap at the last column, and on Ctrl+C
-/// runs the handlers in place of returning the key, as the console does.
-type internal FakeTerminal(width, keys: ConsoleKeyInfo list) =
+/// Represents a terminal of the given width that reads the given keys, or the
+/// given lines when its input is redirected. It keeps what is written on rows
+/// that wrap at the last column, and on Ctrl+C runs the handlers in place of
+/// returning the key, as the console does.
+type internal FakeTerminal(width, keys: ConsoleKeyInfo list, input) =
   let rows = List<char[]>()
 
   let keys = Queue<ConsoleKeyInfo>(keys)
+
+  let input = input |> Option.map (fun (lines: string list) -> Queue lines)
 
   let handlers = List<obj -> bool>()
 
@@ -73,7 +76,9 @@ type internal FakeTerminal(width, keys: ConsoleKeyInfo list) =
     | _ -> failwith "Ctrl+C ends the process"
 
   let rec readKey () =
-    if keys.Count = 0 then
+    if Option.isSome input then
+      raise <| InvalidOperationException "Cannot read keys from a redirect"
+    elif keys.Count = 0 then
       failwith "No key is left to read"
     else
       let key = keys.Dequeue()
@@ -82,6 +87,12 @@ type internal FakeTerminal(width, keys: ConsoleKeyInfo list) =
         readKey ()
       else
         key
+
+  let readLine () =
+    match input with
+    | Some lines when lines.Count > 0 -> lines.Dequeue()
+    | Some _ -> null
+    | None -> failwith "The input is not redirected"
 
   /// Gets the rows on the screen, without trailing blanks.
   member _.Screen with get() =
@@ -94,7 +105,11 @@ type internal FakeTerminal(width, keys: ConsoleKeyInfo list) =
 
     member _.BufferWidth = width
 
+    member _.IsInputRedirected = Option.isSome input
+
     member _.ReadKey() = readKey ()
+
+    member _.ReadLine() = readLine ()
 
     member _.Write str = String.iter write str
 
@@ -168,8 +183,8 @@ module internal Keys =
 /// Starts readers on a fake terminal.
 module internal Session =
 
-  let private install width keys =
-    let term = FakeTerminal(width, keys)
+  let private install width keys input =
+    let term = FakeTerminal(width, keys, input)
     Terminal.current <- term
     term
 
@@ -177,10 +192,15 @@ module internal Session =
   /// reads the given keys on a fake terminal of the given width. Returns the
   /// terminal along with the reader.
   let start width cmds keys =
-    let term = install width keys
+    let term = install width keys None
     term, B2R2.FsReadLine.Console("> ", cmds)
 
   /// Makes a reader as start does, with the given callback.
   let startWith width cmds (callback: ICallback) keys =
-    let term = install width keys
+    let term = install width keys None
     term, B2R2.FsReadLine.Console("> ", cmds, callback)
+
+  /// Makes a reader whose input is redirected to come from the given lines.
+  let startRedirected lines =
+    let term = install 40 [] (Some lines)
+    term, B2R2.FsReadLine.Console("> ", [])

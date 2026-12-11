@@ -263,11 +263,23 @@ let private readCmdLine ctx =
   ReadLineContext.Clear ctx
   str
 
-let read ctx =
+let private readFromKeyboard ctx =
   Terminal.current.Write ctx.Prompt
   let cmdline = readCmdLine ctx
   if String.IsNullOrWhiteSpace cmdline then ""
   else updateHistory ctx cmdline; cmdline
+
+(* A redirect has no keys to read and no user to prompt, so the line is taken
+   as it comes, and null marks the end of the input. *)
+let private readFromRedirect () =
+  match Terminal.current.ReadLine() with
+  | null -> null
+  | line when String.IsNullOrWhiteSpace line -> ""
+  | line -> line
+
+let read ctx =
+  if Terminal.current.IsInputRedirected then readFromRedirect ()
+  else readFromKeyboard ctx
 
 let addCancelEventHandler ctx handler =
   let myhandler sender =

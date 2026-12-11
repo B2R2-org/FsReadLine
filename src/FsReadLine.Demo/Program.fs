@@ -30,8 +30,11 @@ let main _ =
   let console = B2R2.FsReadLine.Console("> ", cmds)
   console.SetCancelKeyHandler(fun _ -> true)
   let rec loop () =
-    let line = console.ReadLine()
-    System.Console.WriteLine $" [{line}]"
-    if line = "q" then () else loop ()
+    match console.ReadLine() with
+    | null ->
+      ()
+    | line ->
+      System.Console.WriteLine $" [{line}]"
+      if line = "q" then () else loop ()
   loop ()
   0 // return an integer exit code
