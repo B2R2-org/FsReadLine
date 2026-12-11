@@ -66,6 +66,11 @@ type CompletionTests() =
     Assert.AreEqual<string list>([ "hello"; "help" ], List.sort candidates)
 
   [<TestMethod>]
+  member _.``Tab offers the candidates in the order of the commands``() =
+    let _, candidates = complete [ "help"; "hello"; "hex" ] "he"
+    Assert.AreEqual<string list>([ "help"; "hello"; "hex" ], candidates)
+
+  [<TestMethod>]
   member _.``Tab keeps the input when no command matches``() =
     let line, candidates = complete cmds "x"
     Assert.AreEqual<string>("x", line)
@@ -88,5 +93,5 @@ type CompletionTests() =
       typed "he" @ [ tabKey; enterKey ] |> Session.start 40 cmds
     reader.ReadLine() |> ignore
     let screen = term.Screen
-    Assert.AreEqual<string list>([ "hello"; "help" ], List.sort screen[1..2])
+    Assert.AreEqual<string list>([ "help"; "hello" ], screen[1..2])
     Assert.AreEqual<string>("> he", List.last screen)

@@ -27,23 +27,10 @@ namespace B2R2.FsReadLine
 open System
 
 type TabCompletion(cmds) =
-  let updatePrefixMap (cmd: string) map =
-    let prefix = cmd[0]
-    if Map.containsKey prefix map then
-      Map.add prefix (cmd :: Map.find prefix map) map
-    else
-      Map.add prefix [ cmd ] map
-
-  let rec buildPrefixMap map (cmds: string list) =
-    match cmds with
-    | cmd :: rest -> buildPrefixMap (updatePrefixMap cmd map) rest
-    | [] -> map
-
-  /// Prefix character to the list of cmd strings that start with the prefix.
-  let prefixMap =
+  let cmds =
     cmds
     |> List.filter (String.IsNullOrEmpty >> not)
-    |> buildPrefixMap Map.empty
+    |> List.toArray
 
   let cmdFilter input cmd =
     if String.length input >= String.length cmd then false
@@ -53,7 +40,4 @@ type TabCompletion(cmds) =
     if String.length input = 0 then
       [||]
     else
-      let prefix = input.[0]
-      match Map.tryFind prefix prefixMap with
-      | Some lst -> lst |> List.filter (cmdFilter input) |> List.toArray
-      | None -> [||]
+      cmds |> Array.filter (cmdFilter input)
