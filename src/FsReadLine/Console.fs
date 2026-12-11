@@ -52,15 +52,27 @@ type Console(prompt, cmds, [<Optional>] callback: ICallback) =
 
   let ctx = ReadLineContext.Init(prompt, cmds, callback)
 
+  let mutable cancelKeyHandler: (obj -> bool) option = None
+
+  (* The terminal gets one handler, which runs the one set last. *)
+  let handleCancelKey sender =
+    match cancelKeyHandler with
+    | Some handler -> handler sender
+    | None -> false
+
   /// Updates prompt string on the fly.
   member _.UpdatePrompt str =
     ctx.Prompt <- str
 
   /// Sets cancel key (ctrl+c) handler. The handler takes an event sender object
   /// as input and returns a boolean as output. When the handler returns false,
-  /// the process will terminate.
+  /// the process will terminate. A handler set again replaces the one before.
   member _.SetCancelKeyHandler handler =
-    ReadLine.addCancelEventHandler ctx handler
+    if Option.isNone cancelKeyHandler then
+      ReadLine.addCancelEventHandler ctx handleCancelKey
+    else
+      ()
+    cancelKeyHandler <- Some handler
 
   /// Reads a line, which is empty when it is blank. When the input is
   /// redirected, it reads the next line of the input without a prompt, and

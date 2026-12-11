@@ -91,6 +91,21 @@ type ReaderTests() =
     Assert.AreEqual<string list>([ "> abc"; "> xy" ], term.Screen)
 
   [<TestMethod>]
+  member _.``SetCancelKeyHandler replaces the handler set before``() =
+    let calls = ResizeArray<string>()
+    let handler name _ =
+      calls.Add name
+      true
+    let term, reader =
+      typed "abc" @ [ ctrl 'c' ] @ typed "xy" @ [ enterKey ]
+      |> Session.start 40 []
+    reader.SetCancelKeyHandler(handler "first")
+    reader.SetCancelKeyHandler(handler "second")
+    Assert.AreEqual<string>("xy", reader.ReadLine())
+    Assert.AreEqual<string list>([ "second" ], List.ofSeq calls)
+    Assert.AreEqual<string list>([ "> abc"; "> xy" ], term.Screen)
+
+  [<TestMethod>]
   member _.``Ctrl+L clears the screen and keeps the line``() =
     let term, reader =
       typed "one" @ [ enterKey ] @ typed "ab" @ [ ctrl 'l' ] @ typed "c"
