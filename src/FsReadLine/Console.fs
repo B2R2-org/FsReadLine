@@ -24,13 +24,14 @@
 
 namespace B2R2.FsReadLine
 
+open System
 open System.Runtime.InteropServices
 
 type Console(prompt, cmds, [<Optional>] callback: ICallback) =
   let callback =
     if isNull callback then
       { new ICallback with
-          member _.OnReadLine _ = System.Console.WriteLine()
+          member _.OnReadLine _ = Terminal.current.Write Environment.NewLine
 
           member _.OnTabComplete(prompt, _input, lst) =
             match lst with
@@ -38,13 +39,14 @@ type Console(prompt, cmds, [<Optional>] callback: ICallback) =
             | [| _ |] ->
               ()
             | lst ->
-              System.Console.WriteLine()
-              lst |> Array.iter System.Console.WriteLine
-              System.Console.Write(prompt)
+              let t = Terminal.current
+              t.Write Environment.NewLine
+              for cand in lst do t.Write(cand + Environment.NewLine)
+              t.Write prompt
 
           member _.OnClearScreen(prompt) =
-            System.Console.Clear()
-            System.Console.Write prompt }
+            Terminal.current.Clear()
+            Terminal.current.Write prompt }
     else
       callback
 

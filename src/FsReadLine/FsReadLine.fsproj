@@ -17,6 +17,7 @@
     <Compile Include="History.fs" />
     <Compile Include="ICallback.fs" />
     <Compile Include="ReadLineContext.fs" />
+    <Compile Include="Terminal.fs" />
     <Compile Include="ReadLine.fs" />
     <Compile Include="Console.fs" />
     <None Include="..\..\LICENSE.md" Pack="true" PackagePath="" />

@@ -38,18 +38,22 @@ let inline isStartOfLine ctx = ctx.CursorPos = 0
 
 let inline isEndOfLine ctx = ctx.CursorPos = ctx.CursorLim
 
-let inline isStartOfTerminal () = Console.CursorLeft = 0
+let inline isStartOfTerminal () = Terminal.current.CursorLeft = 0
 
-let inline isEndOfTerminal () = Console.CursorLeft = Console.BufferWidth - 1
+let inline isEndOfTerminal () =
+  let t = Terminal.current
+  t.CursorLeft = t.BufferWidth - 1
 
 let inline getSubstrLeftOfCursor ctx =
   ctx.Builder.ToString().Substring(ctx.CursorPos)
 
 let moveCursorEndOfAboveLine () =
-  Console.SetCursorPosition(Console.BufferWidth - 1, Console.CursorTop - 1)
+  let t = Terminal.current
+  t.SetCursorPosition(t.BufferWidth - 1, t.CursorTop - 1)
 
 let moveCursorJustLeft () =
-  Console.SetCursorPosition(Console.CursorLeft - 1, Console.CursorTop)
+  let t = Terminal.current
+  t.SetCursorPosition(t.CursorLeft - 1, t.CursorTop)
 
 let moveCursorLeft ctx =
   if isStartOfLine ctx then ()
@@ -57,10 +61,12 @@ let moveCursorLeft ctx =
   else moveCursorJustLeft (); decCursorPos ctx
 
 let moveCursorStartOfNextLine () =
-  Console.SetCursorPosition(0, Console.CursorTop + 1)
+  let t = Terminal.current
+  t.SetCursorPosition(0, t.CursorTop + 1)
 
 let moveCursorJustRight () =
-  Console.SetCursorPosition(Console.CursorLeft + 1, Console.CursorTop)
+  let t = Terminal.current
+  t.SetCursorPosition(t.CursorLeft + 1, t.CursorTop)
 
 let moveCursorRight ctx =
   if isEndOfLine ctx then ()
@@ -76,18 +82,19 @@ let rec moveCursorEnd ctx =
   else moveCursorRight ctx; moveCursorEnd ctx
 
 let writeCharEndOfLine ctx (ch: char) =
-  Console.Write(ch.ToString())
+  Terminal.current.Write(ch.ToString())
   ctx.Builder.Append(ch) |> ignore
   incCursorPos ctx
   incCursorLim ctx
 
 let writeCharMiddle ctx (ch: char) =
-  let left = Console.CursorLeft
-  let top = Console.CursorTop
+  let t = Terminal.current
+  let left = t.CursorLeft
+  let top = t.CursorTop
   let str = getSubstrLeftOfCursor ctx
   ctx.Builder.Insert(ctx.CursorPos, ch) |> ignore
-  Console.Write(ch.ToString() + str)
-  Console.SetCursorPosition(left, top)
+  t.Write(ch.ToString() + str)
+  t.SetCursorPosition(left, top)
   moveCursorRight ctx
   incCursorLim ctx
 
@@ -98,10 +105,11 @@ let writeChar ctx ch =
 let removeCharAtCursor ctx =
   let _ = ctx.Builder.Remove(ctx.CursorPos, 1)
   let replacement = getSubstrLeftOfCursor ctx
-  let left = Console.CursorLeft
-  let top = Console.CursorTop
-  Console.Write("{0} ", replacement)
-  Console.SetCursorPosition(left, top)
+  let t = Terminal.current
+  let left = t.CursorLeft
+  let top = t.CursorTop
+  t.Write(replacement + " ")
+  t.SetCursorPosition(left, top)
   decCursorLim ctx
 
 let backspace ctx =
@@ -185,7 +193,7 @@ let nextHistory ctx =
 let appendNewLines cnt =
   Seq.replicate cnt Environment.NewLine
   |> String.concat ""
-  |> Console.Write
+  |> Terminal.current.Write
 
 let clearScreen ctx =
   let input = ctx.Builder.ToString()
@@ -241,7 +249,7 @@ let private updateHistory ctx cmdline =
   ctx.History <- ctx.History.Add cmdline
 
 let rec private readLoop ctx =
-  let info = Console.ReadKey(true)
+  let info = Terminal.current.ReadKey()
   if info.Key <> ConsoleKey.Enter then
     keyHandle ctx info
     readLoop ctx
@@ -256,16 +264,16 @@ let private readCmdLine ctx =
   str
 
 let read ctx =
-  Console.Write(ctx.Prompt)
+  Terminal.current.Write ctx.Prompt
   let cmdline = readCmdLine ctx
   if String.IsNullOrWhiteSpace cmdline then ""
   else updateHistory ctx cmdline; cmdline
 
 let addCancelEventHandler ctx handler =
-  let myhandler sender (args: ConsoleCancelEventArgs) =
+  let myhandler sender =
     let cancel = handler sender
-    Console.WriteLine()
-    Console.Write ctx.Prompt
+    Terminal.current.Write Environment.NewLine
+    Terminal.current.Write ctx.Prompt
     ReadLineContext.Clear ctx
-    args.Cancel <- cancel
-  Console.CancelKeyPress.AddHandler myhandler
+    cancel
+  Terminal.current.AddCancelKeyHandler myhandler
