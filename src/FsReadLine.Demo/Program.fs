@@ -31,7 +31,7 @@ let main _ =
   console.SetCancelKeyHandler(fun _ -> true)
   let rec loop () =
     let line = console.ReadLine()
-    printfn " [%s]" line
+    System.Console.WriteLine $" [{line}]"
     if line = "q" then () else loop ()
   loop ()
   0 // return an integer exit code

@@ -8,5 +8,8 @@
     <Description>B2R2.FsReadLine is a GNU readline implementation written purely in F#.</Description>
     <Copyright>Copyright (c) SoftSec Lab. @ KAIST, since 2016</Copyright>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Keep the compiler from generating members that format values with
+         printf, which Native AOT cannot fully support. -->
+    <OtherFlags>--reflectionfree $(OtherFlags)</OtherFlags>
   </PropertyGroup>
 </Project>
