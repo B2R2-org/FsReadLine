@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="MSTestSettings.fs" />
+    <Compile Include="FakeTerminal.fs" />
+    <Compile Include="EditTests.fs" />
+    <Compile Include="HistoryTests.fs" />
+    <Compile Include="CompletionTests.fs" />
+    <Compile Include="ReaderTests.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="4.5.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FsReadLine\FsReadLine.fsproj" />
+  </ItemGroup>
+
+</Project>

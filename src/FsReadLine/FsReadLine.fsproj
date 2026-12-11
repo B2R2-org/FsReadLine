@@ -25,4 +25,8 @@
     <None Include="README.md" Pack="true" PackagePath="" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="FsReadLine.Tests" />
+  </ItemGroup>
+
 </Project>

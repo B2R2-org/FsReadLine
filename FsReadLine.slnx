@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="src/FsReadLine.Demo/FsReadLine.Demo.fsproj" />
+  <Project Path="src/FsReadLine.Tests/FsReadLine.Tests.fsproj" />
   <Project Path="src/FsReadLine/FsReadLine.fsproj" />
 </Solution>
