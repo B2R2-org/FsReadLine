@@ -77,6 +77,14 @@ type CompletionTests() =
     Assert.AreEqual<string list>([], candidates)
 
   [<TestMethod>]
+  member _.``Tab matches the input character by character``() =
+    (* A culture-aware comparison would ignore the soft hyphen in front and
+       take the input for the start of help. *)
+    let line, candidates = complete [ "help" ] "\u00ADhe"
+    Assert.AreEqual<string>("\u00ADhe", line)
+    Assert.AreEqual<string list>([], candidates)
+
+  [<TestMethod>]
   member _.``Tab leaves out the command that the input spells``() =
     let line, _ = complete [ "git"; "git add" ] "git"
     Assert.AreEqual<string>("git add", line)

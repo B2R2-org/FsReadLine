@@ -34,7 +34,7 @@ type TabCompletion(cmds) =
 
   let cmdFilter input cmd =
     if String.length input >= String.length cmd then false
-    else cmd.StartsWith(input)
+    else cmd.StartsWith(input, StringComparison.Ordinal)
 
   member _.Candidates input =
     if String.length input = 0 then
