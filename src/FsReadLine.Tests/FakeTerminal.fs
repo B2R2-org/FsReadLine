@@ -155,8 +155,11 @@ module internal Keys =
     let ch = char (int letter - int 'a' + 1)
     ConsoleKeyInfo(ch, keyOf letter, false, false, true)
 
+  /// Gets the given key that types no character.
+  let key (k: ConsoleKey) = plain '\000' k
+
   /// Gets the given key that types no character, pressed along with Ctrl.
-  let ctrlKey key = ConsoleKeyInfo('\000', key, false, false, true)
+  let ctrlKey (k: ConsoleKey) = ConsoleKeyInfo('\000', k, false, false, true)
 
   let enterKey = plain '\r' ConsoleKey.Enter
 
@@ -166,19 +169,19 @@ module internal Keys =
 
   let escapeKey = plain '\027' ConsoleKey.Escape
 
-  let deleteKey = plain '\000' ConsoleKey.Delete
+  let deleteKey = key ConsoleKey.Delete
 
-  let leftKey = plain '\000' ConsoleKey.LeftArrow
+  let leftKey = key ConsoleKey.LeftArrow
 
-  let rightKey = plain '\000' ConsoleKey.RightArrow
+  let rightKey = key ConsoleKey.RightArrow
 
-  let upKey = plain '\000' ConsoleKey.UpArrow
+  let upKey = key ConsoleKey.UpArrow
 
-  let downKey = plain '\000' ConsoleKey.DownArrow
+  let downKey = key ConsoleKey.DownArrow
 
-  let homeKey = plain '\000' ConsoleKey.Home
+  let homeKey = key ConsoleKey.Home
 
-  let endKey = plain '\000' ConsoleKey.End
+  let endKey = key ConsoleKey.End
 
 /// Starts readers on a fake terminal.
 module internal Session =

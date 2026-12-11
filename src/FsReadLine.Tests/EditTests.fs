@@ -107,5 +107,11 @@ type EditTests() =
     |> assertRead "abc Xdef"
 
   [<TestMethod>]
+  member _.``Keys bound to nothing leave the line as it is``() =
+    let unbound =
+      [ key ConsoleKey.F1; key ConsoleKey.Insert; key ConsoleKey.PageDown ]
+    typed "ab" @ unbound @ [ ctrl 'g' ] @ typed "c" |> assertRead "abc"
+
+  [<TestMethod>]
   member _.``Escape leaves the line as it is``() =
     typed "ab" @ [ escapeKey ] @ typed "c" |> assertRead "abc"

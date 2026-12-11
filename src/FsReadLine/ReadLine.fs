@@ -242,7 +242,9 @@ let keyHandle ctx (info: ConsoleKeyInfo) =
   | ConsoleKey.N when isCtrlPushed -> nextHistory ctx
   | ConsoleKey.K when isCtrlPushed -> removeFromCursorToEnd ctx
   | ConsoleKey.L when isCtrlPushed -> clearScreen ctx
-  | ConsoleKey.Escape -> ()
+  (* A key bound to nothing, such as F1 or Esc, types nothing unless it types
+     a printable character. *)
+  | _ when Char.IsControl info.KeyChar -> ()
   | _ -> info.KeyChar |> writeChar ctx
 
 (* Moves back past the newest line, where the next Up starts. The front of
