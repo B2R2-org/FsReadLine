@@ -11,5 +11,9 @@
     <!-- Keep the compiler from generating members that format values with
          printf, which Native AOT cannot fully support. -->
     <OtherFlags>--reflectionfree $(OtherFlags)</OtherFlags>
+    <!-- Build against an old FSharp.Core, the one B2R2.FsOptParse requires,
+         so that the package never forces an application onto a newer one.
+         The tests run on it too, which keeps that floor tested. -->
+    <FSharpCoreImplicitPackageVersion>5.0.1</FSharpCoreImplicitPackageVersion>
   </PropertyGroup>
 </Project>
