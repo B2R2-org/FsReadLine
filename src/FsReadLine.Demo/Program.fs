@@ -24,21 +24,24 @@
   SOFTWARE.
 *)
 
+open System
+open B2R2.FsReadLine
+
 [<EntryPoint>]
 let main _ =
   (* The commands that Tab completes. *)
   let cmds = [ "help"; "hello"; "world"; "git"; "git init"; "git add" ]
   (* A reader that shows "> " before each line. *)
-  let console = B2R2.FsReadLine.Console("> ", cmds)
+  let reader = LineReader("> ", cmds)
   (* Ctrl+C drops the line being typed, and keeps the program running. *)
-  console.SetCancelKeyHandler(fun _ -> true)
+  reader.SetCancelKeyHandler(fun () -> true)
   let rec loop () =
-    match console.ReadLine() with
+    match reader.ReadLine() with
     | null ->
-      (* The input, redirected from a file or a pipe, has ended. *)
+      (* Ctrl+D on an empty line, or the end of redirected input. *)
       ()
     | line ->
-      System.Console.WriteLine $" [{line}]"
+      Console.WriteLine $" [{line}]"
       if line = "q" then () else loop ()
   loop ()
   0

@@ -23,52 +23,57 @@ The demo project shows how to use the library. Run it with
 `dotnet run --project src/FsReadLine.Demo`.
 
 ```fsharp
+open System
+open B2R2.FsReadLine
+
 [<EntryPoint>]
 let main _ =
   (* The commands that Tab completes. *)
   let cmds = [ "help"; "hello"; "world"; "git"; "git init"; "git add" ]
   (* A reader that shows "> " before each line. *)
-  let console = B2R2.FsReadLine.Console("> ", cmds)
+  let reader = LineReader("> ", cmds)
   (* Ctrl+C drops the line being typed, and keeps the program running. *)
-  console.SetCancelKeyHandler(fun _ -> true)
+  reader.SetCancelKeyHandler(fun () -> true)
   let rec loop () =
-    match console.ReadLine() with
+    match reader.ReadLine() with
     | null ->
-      (* The input, redirected from a file or a pipe, has ended. *)
+      (* Ctrl+D on an empty line, or the end of redirected input. *)
       ()
     | line ->
-      System.Console.WriteLine $" [{line}]"
+      Console.WriteLine $" [{line}]"
       if line = "q" then () else loop ()
   loop ()
   0
 ```
 
 `ReadLine` returns the line typed, which is empty when it is blank, and adds it
-to the history unless it is blank. When the input is redirected, it reads the
-next line of the input without the prompt, and returns null at its end.
-`UpdatePrompt` changes the prompt from the next line on.
+to the history unless it is blank. It returns null at the end of the input,
+when the user presses Ctrl+D on an empty line. When the input is redirected,
+it reads the next line of the input without the prompt, and returns null at
+its end. Setting `Prompt` changes the prompt from the next line on.
 
 ## Keys
 
-| Key                    | Action                                           |
-| ---------------------- | ------------------------------------------------ |
-| Left, Ctrl+B           | Move back a character                            |
-| Right, Ctrl+F          | Move forward a character                         |
-| Ctrl+Left              | Move to the start of the word                    |
-| Ctrl+Right             | Move to the start of the next word               |
-| Home, Ctrl+A           | Move to the start of the line                    |
-| End, Ctrl+E            | Move to the end of the line                      |
-| Backspace              | Delete the character before the cursor           |
-| Delete, Ctrl+D         | Delete the character at the cursor               |
-| Ctrl+W, Ctrl+Backspace | Delete the word before the cursor                |
-| Ctrl+U                 | Delete from the start of the line to the cursor  |
-| Ctrl+K                 | Delete from the cursor to the end of the line    |
-| Up, Ctrl+P             | Recall the line before                           |
-| Down, Ctrl+N           | Recall the line after                            |
-| Tab                    | Complete a command                               |
-| Ctrl+L                 | Clear the screen                                 |
-| Ctrl+C                 | Drop the line, when a cancel key handler is set  |
-| Enter                  | Finish the line                                  |
+| Key                     | Action                                          |
+| ----------------------- | ----------------------------------------------- |
+| Left, Ctrl+B            | Move back a character                           |
+| Right, Ctrl+F           | Move forward a character                        |
+| Ctrl+Left               | Move to the start of the word                   |
+| Ctrl+Right              | Move to the start of the next word              |
+| Home, Ctrl+A            | Move to the start of the line                   |
+| End, Ctrl+E             | Move to the end of the line                     |
+| Backspace               | Delete the character before the cursor          |
+| Delete, Ctrl+D          | Delete the character at the cursor              |
+| Ctrl+D on an empty line | End the input                                   |
+| Ctrl+W, Ctrl+Backspace  | Delete the word before the cursor               |
+| Ctrl+U                  | Delete from the start of the line to the cursor |
+| Ctrl+K                  | Delete from the cursor to the end of the line   |
+| Up, Ctrl+P              | Recall the line before                          |
+| Down, Ctrl+N            | Recall the line after                           |
+| Tab                     | Complete a command                              |
+| Ctrl+L                  | Clear the screen                                |
+| Ctrl+C                  | Drop the line, when a cancel key handler is set |
+| Enter                   | Finish the line                                 |
 
 Any other key types its character, unless the character is a control one.
 
@@ -85,23 +90,24 @@ the reader your own callback to draw these events in your own way. This one
 lists the candidates on a single line, and leaves the screen as it is:
 
 ```fsharp
+open System
 open B2R2.FsReadLine
 
 let callback =
   { new ICallback with
-      member _.OnReadLine _ = System.Console.WriteLine()
+      member _.OnReadLine _ = Console.WriteLine()
 
       member _.OnTabComplete(prompt, _, candidates) =
         if candidates.Length > 1 then
-          System.Console.WriteLine()
-          System.Console.WriteLine(String.concat "  " candidates)
-          System.Console.Write prompt
+          Console.WriteLine()
+          Console.WriteLine(String.concat "  " candidates)
+          Console.Write prompt
         else
           ()
 
       member _.OnClearScreen _ = () }
 
-let console = Console("> ", [ "help"; "hello" ], callback)
+let reader = LineReader("> ", [ "help"; "hello" ], callback)
 ```
 
 After `OnTabComplete`, the reader writes the line again where the callback

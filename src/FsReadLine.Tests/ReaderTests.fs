@@ -66,13 +66,22 @@ type ReaderTests() =
     Assert.AreEqual<string list>([], term.Screen)
 
   [<TestMethod>]
-  member _.``UpdatePrompt changes the prompt of the next line``() =
+  member _.``Prompt changes the prompt of the next line``() =
     let term, reader =
       typed "a" @ [ enterKey ] @ typed "b" @ [ enterKey ] |> Session.start 40 []
     reader.ReadLine() |> ignore
-    reader.UpdatePrompt "$ "
+    reader.Prompt <- "$ "
     reader.ReadLine() |> ignore
+    Assert.AreEqual<string>("$ ", reader.Prompt)
     Assert.AreEqual<string list>([ "> a"; "$ b" ], term.Screen)
+
+  [<TestMethod>]
+  member _.``Ctrl+D on an empty line ends the input``() =
+    let term, reader =
+      typed "a" @ [ backspaceKey; ctrl 'd' ] |> Session.start 40 []
+    Assert.IsNull(reader.ReadLine())
+    (term :> ITerminal).Write "out"
+    Assert.AreEqual<string list>([ ">"; "out" ], term.Screen)
 
   [<TestMethod>]
   member _.``ReadLine hands the line to OnReadLine``() =
@@ -94,14 +103,14 @@ type ReaderTests() =
     let term, reader =
       typed "abc" @ [ ctrl 'c' ] @ typed "xy" @ [ enterKey ]
       |> Session.start 40 []
-    reader.SetCancelKeyHandler(fun _ -> true)
+    reader.SetCancelKeyHandler(fun () -> true)
     Assert.AreEqual<string>("xy", reader.ReadLine())
     Assert.AreEqual<string list>([ "> abc"; "> xy" ], term.Screen)
 
   [<TestMethod>]
   member _.``SetCancelKeyHandler replaces the handler set before``() =
     let calls = ResizeArray<string>()
-    let handler name _ =
+    let handler name () =
       calls.Add name
       true
     let term, reader =

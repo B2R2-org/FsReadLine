@@ -1,5 +1,34 @@
 # FsReadLine Change Log
 
+## 1.0.0 (2026-12-12)
+
+### Added
+- Read redirected input line by line without the prompt, and return null at
+  its end.
+- End the input with Ctrl+D on an empty line, which makes `ReadLine` return
+  null.
+- Target .NET 8.0, 10.0, and 11.0 as well, and declare them AOT-compatible.
+
+### Changed
+- Rename `Console` to `LineReader`, which no longer hides `System.Console`.
+- Replace `UpdatePrompt` with the `Prompt` property.
+- Take the commands as `seq<string>`.
+- Take a cancel key handler of type `unit -> bool`, which replaces the one set
+  before.
+- Hide `ReadLineContext`, `History`, and `TabCompletion`, which only the
+  reader uses.
+- Require FSharp.Core 5.0.1 or later.
+- Ship the README of the repository and the XML docs in the package.
+
+### Fixed
+- Recall lines from the newest one again after a recalled line is read.
+- Keep the characters of unbound keys, such as F1 and Ctrl+G, out of the line.
+- Ignore empty and null commands, which crashed the reader.
+- List the candidates of Tab in the order of the commands, and match them
+  character by character.
+- Leave what follows a wrapped line below it when Enter is pressed in its
+  middle.
+
 ## 0.4.0 (2026-12-11)
 
 ### Changed

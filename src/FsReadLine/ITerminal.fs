@@ -56,38 +56,6 @@ type internal ITerminal =
   /// Moves the cursor to the given column and row.
   abstract SetCursorPosition: left: int * top: int -> unit
 
-  /// Adds a handler of Ctrl+C, which takes the sender of the event and tells
-  /// whether to keep the process running.
-  abstract AddCancelKeyHandler: handler: (obj -> bool) -> unit
-
-/// Represents the console of the process as a terminal.
-type internal ConsoleTerminal() =
-  interface ITerminal with
-    member _.CursorLeft = Console.CursorLeft
-
-    member _.CursorTop = Console.CursorTop
-
-    member _.BufferWidth = Console.BufferWidth
-
-    member _.IsInputRedirected = Console.IsInputRedirected
-
-    member _.ReadKey() = Console.ReadKey(true)
-
-    member _.ReadLine() = Console.In.ReadLine()
-
-    member _.Write str = Console.Write str
-
-    member _.Clear() = Console.Clear()
-
-    member _.SetCursorPosition(left, top) = Console.SetCursorPosition(left, top)
-
-    member _.AddCancelKeyHandler handler =
-      Console.CancelKeyPress.AddHandler(fun sender args ->
-        args.Cancel <- handler sender)
-
-/// Holds the terminal that every line is read through. It is the console,
-/// which the whole process shares, so a single one serves every reader; the
-/// tests put a fake one in its place.
-module internal Terminal =
-  /// The terminal in use.
-  let mutable current = ConsoleTerminal() :> ITerminal
+  /// Adds a handler of Ctrl+C, which tells whether to keep the process
+  /// running.
+  abstract AddCancelKeyHandler: handler: (unit -> bool) -> unit

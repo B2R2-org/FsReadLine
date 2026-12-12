@@ -39,7 +39,7 @@ type internal FakeTerminal(width, keys: ConsoleKeyInfo list, input) =
 
   let input = input |> Option.map (fun (lines: string list) -> Queue lines)
 
-  let handlers = List<obj -> bool>()
+  let handlers = List<unit -> bool>()
 
   let mutable left = 0
 
@@ -70,7 +70,7 @@ type internal FakeTerminal(width, keys: ConsoleKeyInfo list, input) =
   (* The console runs every handler, and the last one decides whether the
      process goes on; without any, Ctrl+C ends the process. *)
   let cancel () =
-    let keepsRunning = handlers |> Seq.map (fun h -> h null) |> List.ofSeq
+    let keepsRunning = handlers |> Seq.map (fun h -> h ()) |> List.ofSeq
     match List.tryLast keepsRunning with
     | Some true -> ()
     | _ -> failwith "Ctrl+C ends the process"
@@ -186,24 +186,17 @@ module internal Keys =
 /// Starts readers on a fake terminal.
 module internal Session =
 
-  let private install width keys input =
-    let term = FakeTerminal(width, keys, input)
-    Terminal.current <- term
-    term
-
-  /// Makes a reader of the given commands with the default callback, which
+  /// Makes a reader of the given commands with the given callback, which
   /// reads the given keys on a fake terminal of the given width. Returns the
   /// terminal along with the reader.
-  let start width cmds keys =
-    let term = install width keys None
-    term, B2R2.FsReadLine.Console("> ", cmds)
+  let startWith width (cmds: seq<string>) (callback: ICallback) keys =
+    let term = FakeTerminal(width, keys, None)
+    term, LineReader(term, "> ", cmds, callback)
 
-  /// Makes a reader as start does, with the given callback.
-  let startWith width cmds (callback: ICallback) keys =
-    let term = install width keys None
-    term, B2R2.FsReadLine.Console("> ", cmds, callback)
+  /// Makes a reader as startWith does, with the default callback.
+  let start width cmds keys = startWith width cmds null keys
 
   /// Makes a reader whose input is redirected to come from the given lines.
   let startRedirected lines =
-    let term = install 40 [] (Some lines)
-    term, B2R2.FsReadLine.Console("> ", [])
+    let term = FakeTerminal(40, [], Some lines)
+    term, LineReader(term, "> ", [], null)

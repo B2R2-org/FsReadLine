@@ -60,6 +60,12 @@ type CompletionTests() =
     Assert.AreEqual<string list>([ "world" ], candidates)
 
   [<TestMethod>]
+  member _.``Tab completes the commands of any sequence``() =
+    let _, reader =
+      typed "wo" @ [ tabKey; enterKey ] |> Session.start 40 [| "world" |]
+    Assert.AreEqual<string>("world", reader.ReadLine())
+
+  [<TestMethod>]
   member _.``Tab keeps the input when several commands match``() =
     let line, candidates = complete cmds "he"
     Assert.AreEqual<string>("he", line)

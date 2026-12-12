@@ -26,7 +26,7 @@ namespace B2R2.FsReadLine
 
 /// Represents the lines read so far, split at the one on screen while Up and
 /// Down move through them.
-type History =
+type internal History =
   { /// Gets the line on screen followed by the newer ones, oldest first. It is
     /// empty unless Up has recalled a line.
     FwdList: string list

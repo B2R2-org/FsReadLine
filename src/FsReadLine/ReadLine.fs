@@ -38,40 +38,39 @@ let inline isStartOfLine ctx = ctx.CursorPos = 0
 
 let inline isEndOfLine ctx = ctx.CursorPos = ctx.CursorLim
 
-let inline isStartOfTerminal () = Terminal.current.CursorLeft = 0
+let inline isStartOfTerminal ctx = ctx.Terminal.CursorLeft = 0
 
-let inline isEndOfTerminal () =
-  let t = Terminal.current
-  t.CursorLeft = t.BufferWidth - 1
+let inline isEndOfTerminal ctx =
+  ctx.Terminal.CursorLeft = ctx.Terminal.BufferWidth - 1
 
 let inline getSubstrLeftOfCursor ctx =
   ctx.Builder.ToString().Substring(ctx.CursorPos)
 
-let moveCursorEndOfAboveLine () =
-  let t = Terminal.current
+let moveCursorEndOfAboveLine ctx =
+  let t = ctx.Terminal
   t.SetCursorPosition(t.BufferWidth - 1, t.CursorTop - 1)
 
-let moveCursorJustLeft () =
-  let t = Terminal.current
+let moveCursorJustLeft ctx =
+  let t = ctx.Terminal
   t.SetCursorPosition(t.CursorLeft - 1, t.CursorTop)
 
 let moveCursorLeft ctx =
   if isStartOfLine ctx then ()
-  elif isStartOfTerminal () then moveCursorEndOfAboveLine (); decCursorPos ctx
-  else moveCursorJustLeft (); decCursorPos ctx
+  elif isStartOfTerminal ctx then moveCursorEndOfAboveLine ctx; decCursorPos ctx
+  else moveCursorJustLeft ctx; decCursorPos ctx
 
-let moveCursorStartOfNextLine () =
-  let t = Terminal.current
+let moveCursorStartOfNextLine ctx =
+  let t = ctx.Terminal
   t.SetCursorPosition(0, t.CursorTop + 1)
 
-let moveCursorJustRight () =
-  let t = Terminal.current
+let moveCursorJustRight ctx =
+  let t = ctx.Terminal
   t.SetCursorPosition(t.CursorLeft + 1, t.CursorTop)
 
 let moveCursorRight ctx =
   if isEndOfLine ctx then ()
-  elif isEndOfTerminal () then moveCursorStartOfNextLine (); incCursorPos ctx
-  else moveCursorJustRight (); incCursorPos ctx
+  elif isEndOfTerminal ctx then moveCursorStartOfNextLine ctx; incCursorPos ctx
+  else moveCursorJustRight ctx; incCursorPos ctx
 
 let rec moveCursorHome ctx =
   if isStartOfLine ctx then ()
@@ -82,13 +81,13 @@ let rec moveCursorEnd ctx =
   else moveCursorRight ctx; moveCursorEnd ctx
 
 let writeCharEndOfLine ctx (ch: char) =
-  Terminal.current.Write(ch.ToString())
+  ctx.Terminal.Write(ch.ToString())
   ctx.Builder.Append(ch) |> ignore
   incCursorPos ctx
   incCursorLim ctx
 
 let writeCharMiddle ctx (ch: char) =
-  let t = Terminal.current
+  let t = ctx.Terminal
   let left = t.CursorLeft
   let top = t.CursorTop
   let str = getSubstrLeftOfCursor ctx
@@ -105,7 +104,7 @@ let writeChar ctx ch =
 let removeCharAtCursor ctx =
   let _ = ctx.Builder.Remove(ctx.CursorPos, 1)
   let replacement = getSubstrLeftOfCursor ctx
-  let t = Terminal.current
+  let t = ctx.Terminal
   let left = t.CursorLeft
   let top = t.CursorTop
   t.Write(replacement + " ")
@@ -190,11 +189,6 @@ let nextHistory ctx =
   | [] ->
     ()
 
-let appendNewLines cnt =
-  Seq.replicate cnt Environment.NewLine
-  |> String.concat ""
-  |> Terminal.current.Write
-
 let clearScreen ctx =
   let input = ctx.Builder.ToString()
   clearLine ctx
@@ -256,48 +250,63 @@ let private rewindHistory ctx =
 let private updateHistory ctx cmdline =
   ctx.History <- ctx.History.Add cmdline
 
+(* Ctrl+D ends the input on an empty line, as it does in GNU readline, and
+   deletes a character otherwise. *)
+let private isEndOfInput ctx (info: ConsoleKeyInfo) =
+  info.Key = ConsoleKey.D
+  && info.Modifiers = ConsoleModifiers.Control
+  && ctx.CursorLim = 0
+
+(* Reads keys until Enter finishes the line or the input ends, and tells
+   whether there is a line. *)
 let rec private readLoop ctx =
-  let info = Terminal.current.ReadKey()
-  if info.Key <> ConsoleKey.Enter then
+  let info = ctx.Terminal.ReadKey()
+  if info.Key = ConsoleKey.Enter then
+    true
+  elif isEndOfInput ctx info then
+    false
+  else
     keyHandle ctx info
     readLoop ctx
-  else
-    ()
 
 (* OnReadLine writes from the end of the line, so that what follows goes
    below all of it even when the line wraps. *)
-let private readCmdLine ctx =
-  readLoop ctx
+let private finishLine ctx =
   let str = ctx.Builder.ToString()
   moveCursorEnd ctx
   ctx.Callback.OnReadLine str
   ReadLineContext.Clear ctx
   str
 
+let private endInput ctx =
+  ctx.Terminal.Write Environment.NewLine
+  null
+
 let private readFromKeyboard ctx =
-  Terminal.current.Write ctx.Prompt
-  let cmdline = readCmdLine ctx
+  ctx.Terminal.Write ctx.Prompt
+  let cmdline = if readLoop ctx then finishLine ctx else endInput ctx
   rewindHistory ctx
-  if String.IsNullOrWhiteSpace cmdline then ""
+  if isNull cmdline then null
+  elif String.IsNullOrWhiteSpace cmdline then ""
   else updateHistory ctx cmdline; cmdline
 
 (* A redirect has no keys to read and no user to prompt, so the line is taken
    as it comes, and null marks the end of the input. *)
-let private readFromRedirect () =
-  match Terminal.current.ReadLine() with
+let private readFromRedirect ctx =
+  match ctx.Terminal.ReadLine() with
   | null -> null
   | line when String.IsNullOrWhiteSpace line -> ""
   | line -> line
 
 let read ctx =
-  if Terminal.current.IsInputRedirected then readFromRedirect ()
+  if ctx.Terminal.IsInputRedirected then readFromRedirect ctx
   else readFromKeyboard ctx
 
 let addCancelEventHandler ctx handler =
-  let myhandler sender =
-    let cancel = handler sender
-    Terminal.current.Write Environment.NewLine
-    Terminal.current.Write ctx.Prompt
+  let myhandler () =
+    let cancel = handler ()
+    ctx.Terminal.Write Environment.NewLine
+    ctx.Terminal.Write ctx.Prompt
     ReadLineContext.Clear ctx
     cancel
-  Terminal.current.AddCancelKeyHandler myhandler
+  ctx.Terminal.AddCancelKeyHandler myhandler

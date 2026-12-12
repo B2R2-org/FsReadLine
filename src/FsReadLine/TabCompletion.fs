@@ -27,16 +27,16 @@ namespace B2R2.FsReadLine
 open System
 
 /// Represents the commands that Tab completes.
-type TabCompletion
+type internal TabCompletion
   /// <summary>
   /// Creates the completion of the given commands.
   /// </summary>
   /// <param name="cmds">The commands; empty and null ones are left out.</param>
-  (cmds) =
+  (cmds: seq<string>) =
   let cmds =
     cmds
-    |> List.filter (String.IsNullOrEmpty >> not)
-    |> List.toArray
+    |> Seq.filter (String.IsNullOrEmpty >> not)
+    |> Seq.toArray
 
   let cmdFilter input cmd =
     if String.length input >= String.length cmd then false

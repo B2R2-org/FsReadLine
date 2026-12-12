@@ -30,7 +30,38 @@ open System.Runtime.InteropServices
 /// Represents a reader of lines typed at the console, in the manner of GNU
 /// readline: it edits a line with Emacs-style keys, recalls the lines read
 /// before with Up and Down, and completes the given commands with Tab.
-type Console
+type LineReader internal(terminal: ITerminal, prompt, cmds, callback) =
+  static let defaultCallback (terminal: ITerminal) =
+    { new ICallback with
+        member _.OnReadLine _ = terminal.Write Environment.NewLine
+
+        member _.OnTabComplete(prompt, _input, lst) =
+          match lst with
+          | [||]
+          | [| _ |] ->
+            ()
+          | lst ->
+            terminal.Write Environment.NewLine
+            for cand in lst do terminal.Write(cand + Environment.NewLine)
+            terminal.Write prompt
+
+        member _.OnClearScreen(prompt) =
+          terminal.Clear()
+          terminal.Write prompt }
+
+  let callback =
+    if isNull callback then defaultCallback terminal else callback
+
+  let ctx = ReadLineContext.Init(prompt, cmds, callback, terminal)
+
+  let mutable cancelKeyHandler: (unit -> bool) option = None
+
+  (* The terminal gets one handler, which runs the one set last. *)
+  let handleCancelKey () =
+    match cancelKeyHandler with
+    | Some handler -> handler ()
+    | None -> false
+
   /// <summary>
   /// Creates a reader.
   /// </summary>
@@ -41,53 +72,21 @@ type Console
   /// the default one, which moves to the next line once a line is read, lists
   /// the candidates of Tab when there are several, and clears the screen on
   /// Ctrl+L.</param>
-  (prompt, cmds, [<Optional>] callback: ICallback) =
-  let callback =
-    if isNull callback then
-      { new ICallback with
-          member _.OnReadLine _ = Terminal.current.Write Environment.NewLine
+  new(prompt, cmds, [<Optional>] callback: ICallback) =
+    LineReader(ConsoleTerminal(), prompt, cmds, callback)
 
-          member _.OnTabComplete(prompt, _input, lst) =
-            match lst with
-            | [||]
-            | [| _ |] ->
-              ()
-            | lst ->
-              let t = Terminal.current
-              t.Write Environment.NewLine
-              for cand in lst do t.Write(cand + Environment.NewLine)
-              t.Write prompt
-
-          member _.OnClearScreen(prompt) =
-            Terminal.current.Clear()
-            Terminal.current.Write prompt }
-    else
-      callback
-
-  let ctx = ReadLineContext.Init(prompt, cmds, callback)
-
-  let mutable cancelKeyHandler: (obj -> bool) option = None
-
-  (* The terminal gets one handler, which runs the one set last. *)
-  let handleCancelKey sender =
-    match cancelKeyHandler with
-    | Some handler -> handler sender
-    | None -> false
-
-  /// <summary>
-  /// Changes the prompt, which shows from the next line on.
-  /// </summary>
-  /// <param name="str">The new prompt.</param>
-  member _.UpdatePrompt str =
-    ctx.Prompt <- str
+  /// Gets or sets the prompt, which shows from the next line on.
+  member _.Prompt
+    with get() = ctx.Prompt
+    and set(prompt) = ctx.Prompt <- prompt
 
   /// <summary>
   /// Sets the handler of Ctrl+C, in place of the one set before. Without a
   /// handler, Ctrl+C ends the program as usual.
   /// </summary>
-  /// <param name="handler">The function that takes the sender of the event and
-  /// tells whether to keep the program running. When it does, the reader drops
-  /// the line being typed and shows the prompt again.</param>
+  /// <param name="handler">The function that tells whether to keep the program
+  /// running. When it does, the reader drops the line being typed and shows
+  /// the prompt again.</param>
   member _.SetCancelKeyHandler handler =
     if Option.isNone cancelKeyHandler then
       ReadLine.addCancelEventHandler ctx handleCancelKey
@@ -101,6 +100,7 @@ type Console
   /// next line of the input as it is, without the prompt.
   /// </summary>
   /// <returns>The line, which is empty when it is blank, or null at the end of
-  /// redirected input.</returns>
+  /// the input: when Ctrl+D is pressed on an empty line, or when redirected
+  /// input ends.</returns>
   member _.ReadLine() =
     ReadLine.read ctx

@@ -22,10 +22,11 @@
     <Compile Include="TabCompletion.fs" />
     <Compile Include="History.fs" />
     <Compile Include="ICallback.fs" />
+    <Compile Include="ITerminal.fs" />
+    <Compile Include="ConsoleTerminal.fs" />
     <Compile Include="ReadLineContext.fs" />
-    <Compile Include="Terminal.fs" />
     <Compile Include="ReadLine.fs" />
-    <Compile Include="Console.fs" />
+    <Compile Include="LineReader.fs" />
     <None Include="..\..\LICENSE.md" Pack="true" PackagePath="" />
     <None Include="b2r2-240x240.png" Pack="true" PackagePath="" />
     <None Include="..\..\README.md" Pack="true" PackagePath="" />
