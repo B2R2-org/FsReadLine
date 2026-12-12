@@ -28,7 +28,7 @@
     <Compile Include="Console.fs" />
     <None Include="..\..\LICENSE.md" Pack="true" PackagePath="" />
     <None Include="b2r2-240x240.png" Pack="true" PackagePath="" />
-    <None Include="README.md" Pack="true" PackagePath="" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="" />
   </ItemGroup>
 
   <ItemGroup>
