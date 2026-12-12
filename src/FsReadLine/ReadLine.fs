@@ -264,9 +264,12 @@ let rec private readLoop ctx =
   else
     ()
 
+(* OnReadLine writes from the end of the line, so that what follows goes
+   below all of it even when the line wraps. *)
 let private readCmdLine ctx =
   readLoop ctx
   let str = ctx.Builder.ToString()
+  moveCursorEnd ctx
   ctx.Callback.OnReadLine str
   ReadLineContext.Clear ctx
   str

@@ -46,6 +46,14 @@ type ReaderTests() =
     Assert.AreEqual<string list>([ "> Xabcdefg"; "hijkl" ], term.Screen)
 
   [<TestMethod>]
+  member _.``Enter in a wrapped line leaves what follows below the line``() =
+    let term, reader =
+      typed "abcdefghijkl" @ [ homeKey; enterKey ] |> Session.start 10 []
+    reader.ReadLine() |> ignore
+    (term :> ITerminal).Write "out"
+    Assert.AreEqual<string list>([ "> abcdefgh"; "ijkl"; "out" ], term.Screen)
+
+  [<TestMethod>]
   member _.``ReadLine reads redirected input line by line``() =
     let _, reader = Session.startRedirected [ "a"; " "; "b" ]
     let lines = List.init 4 (fun _ -> reader.ReadLine())
