@@ -26,7 +26,13 @@ namespace B2R2.FsReadLine
 
 open System
 
-type TabCompletion(cmds) =
+/// Represents the commands that Tab completes.
+type TabCompletion
+  /// <summary>
+  /// Creates the completion of the given commands.
+  /// </summary>
+  /// <param name="cmds">The commands; empty and null ones are left out.</param>
+  (cmds) =
   let cmds =
     cmds
     |> List.filter (String.IsNullOrEmpty >> not)
@@ -36,6 +42,12 @@ type TabCompletion(cmds) =
     if String.length input >= String.length cmd then false
     else cmd.StartsWith(input, StringComparison.Ordinal)
 
+  /// <summary>
+  /// Finds the commands that start with the input and are longer than it.
+  /// </summary>
+  /// <param name="input">The line to complete.</param>
+  /// <returns>The commands found, in the order given, or none for an empty
+  /// input.</returns>
   member _.Candidates input =
     if String.length input = 0 then
       [||]

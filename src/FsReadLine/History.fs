@@ -24,12 +24,22 @@
 
 namespace B2R2.FsReadLine
 
+/// Represents the lines read so far, split at the one on screen while Up and
+/// Down move through them.
 type History =
-  { FwdList: string list
+  { /// Gets the line on screen followed by the newer ones, oldest first. It is
+    /// empty unless Up has recalled a line.
+    FwdList: string list
+    /// Gets the lines older than the one on screen, newest first.
     BwdList: string list }
 with
+  /// Creates an empty history.
   static member Init() =
     { FwdList = []; BwdList = [] }
 
+  /// <summary>
+  /// Returns the history with the given line in front of BwdList.
+  /// </summary>
+  /// <param name="cmd">The line to add.</param>
   member this.Add cmd =
     { this with BwdList = cmd :: this.BwdList }

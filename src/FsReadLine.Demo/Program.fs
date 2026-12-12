@@ -26,15 +26,19 @@
 
 [<EntryPoint>]
 let main _ =
+  (* The commands that Tab completes. *)
   let cmds = [ "help"; "hello"; "world"; "git"; "git init"; "git add" ]
+  (* A reader that shows "> " before each line. *)
   let console = B2R2.FsReadLine.Console("> ", cmds)
+  (* Ctrl+C drops the line being typed, and keeps the program running. *)
   console.SetCancelKeyHandler(fun _ -> true)
   let rec loop () =
     match console.ReadLine() with
     | null ->
+      (* The input, redirected from a file or a pipe, has ended. *)
       ()
     | line ->
       System.Console.WriteLine $" [{line}]"
       if line = "q" then () else loop ()
   loop ()
-  0 // return an integer exit code
+  0

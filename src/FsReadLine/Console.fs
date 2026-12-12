@@ -27,7 +27,21 @@ namespace B2R2.FsReadLine
 open System
 open System.Runtime.InteropServices
 
-type Console(prompt, cmds, [<Optional>] callback: ICallback) =
+/// Represents a reader of lines typed at the console, in the manner of GNU
+/// readline: it edits a line with Emacs-style keys, recalls the lines read
+/// before with Up and Down, and completes the given commands with Tab.
+type Console
+  /// <summary>
+  /// Creates a reader.
+  /// </summary>
+  /// <param name="prompt">The prompt shown before a line.</param>
+  /// <param name="cmds">The commands that Tab completes; empty and null ones
+  /// are left out.</param>
+  /// <param name="callback">What the reader calls on its events, or null for
+  /// the default one, which moves to the next line once a line is read, lists
+  /// the candidates of Tab when there are several, and clears the screen on
+  /// Ctrl+L.</param>
+  (prompt, cmds, [<Optional>] callback: ICallback) =
   let callback =
     if isNull callback then
       { new ICallback with
@@ -60,13 +74,20 @@ type Console(prompt, cmds, [<Optional>] callback: ICallback) =
     | Some handler -> handler sender
     | None -> false
 
-  /// Updates prompt string on the fly.
+  /// <summary>
+  /// Changes the prompt, which shows from the next line on.
+  /// </summary>
+  /// <param name="str">The new prompt.</param>
   member _.UpdatePrompt str =
     ctx.Prompt <- str
 
-  /// Sets cancel key (ctrl+c) handler. The handler takes an event sender object
-  /// as input and returns a boolean as output. When the handler returns false,
-  /// the process will terminate. A handler set again replaces the one before.
+  /// <summary>
+  /// Sets the handler of Ctrl+C, in place of the one set before. Without a
+  /// handler, Ctrl+C ends the program as usual.
+  /// </summary>
+  /// <param name="handler">The function that takes the sender of the event and
+  /// tells whether to keep the program running. When it does, the reader drops
+  /// the line being typed and shows the prompt again.</param>
   member _.SetCancelKeyHandler handler =
     if Option.isNone cancelKeyHandler then
       ReadLine.addCancelEventHandler ctx handleCancelKey
@@ -74,8 +95,12 @@ type Console(prompt, cmds, [<Optional>] callback: ICallback) =
       ()
     cancelKeyHandler <- Some handler
 
-  /// Reads a line, which is empty when it is blank. When the input is
-  /// redirected, it reads the next line of the input without a prompt, and
-  /// returns null at the end of the input.
+  /// <summary>
+  /// Reads a line typed after the prompt, and adds it to the history unless it
+  /// is blank. When the input is redirected from a file or a pipe, it reads the
+  /// next line of the input as it is, without the prompt.
+  /// </summary>
+  /// <returns>The line, which is empty when it is blank, or null at the end of
+  /// redirected input.</returns>
   member _.ReadLine() =
     ReadLine.read ctx

@@ -24,18 +24,36 @@
 
 namespace B2R2.FsReadLine
 
-/// Represents a callback interface for ReadLine.
+/// Represents what a reader calls on its events, which lets the caller draw
+/// them in its own way.
 [<AllowNullLiteral>]
 type ICallback =
-  /// Invoked when a line is read.
+  /// <summary>
+  /// Handles a line that Enter finishes, with the cursor at the end of the
+  /// line. The default callback moves to the next line.
+  /// </summary>
+  /// <param name="line">The line read.</param>
   abstract OnReadLine: line: string -> unit
 
-  /// Invoked when a list of candidates is generated for tab completion.
+  /// <summary>
+  /// Handles Tab. When any command matches, the reader erases the line before
+  /// the call, and afterwards writes the only candidate, or the input again
+  /// when there are several. The default callback lists several candidates
+  /// below the line and writes the prompt again.
+  /// </summary>
+  /// <param name="prompt">The prompt of the reader.</param>
+  /// <param name="input">The line that Tab completes.</param>
+  /// <param name="candidates">The commands that start with the input and are
+  /// longer than it, in the order given.</param>
   abstract OnTabComplete:
        prompt: string
      * input: string
      * candidates: string[]
     -> unit
 
-  /// Invoked when the screen is cleared.
+  /// <summary>
+  /// Handles Ctrl+L, after the reader erases the line, which it writes again
+  /// afterwards. The default callback clears the screen and writes the prompt.
+  /// </summary>
+  /// <param name="prompt">The prompt of the reader.</param>
   abstract OnClearScreen: prompt: string -> unit

@@ -26,15 +26,29 @@ namespace B2R2.FsReadLine
 
 open System.Text
 
+/// Represents the state of a reader.
 type ReadLineContext =
-  { mutable Prompt: string
+  { /// Gets or sets the prompt shown before a line.
+    mutable Prompt: string
+    /// Gets or sets the position of the cursor in the line.
     mutable CursorPos: int
+    /// Gets or sets the length of the line.
     mutable CursorLim: int
+    /// Gets or sets the lines read so far.
     mutable History: History
+    /// Gets the commands that Tab completes.
     TabCompletion: TabCompletion
+    /// Gets the line being typed.
     Builder: StringBuilder
+    /// Gets what the reader calls on its events.
     Callback: ICallback }
 with
+  /// <summary>
+  /// Creates the state of a reader with an empty line and history.
+  /// </summary>
+  /// <param name="prompt">The prompt shown before a line.</param>
+  /// <param name="cmds">The commands that Tab completes.</param>
+  /// <param name="callback">What the reader calls on its events.</param>
   static member Init(prompt, cmds, callback) =
     { Prompt = prompt
       CursorPos = 0
@@ -44,6 +58,10 @@ with
       Builder = StringBuilder()
       Callback = callback }
 
+  /// <summary>
+  /// Empties the line of the given state.
+  /// </summary>
+  /// <param name="ctx">The state.</param>
   static member Clear ctx =
     ctx.CursorPos <- 0
     ctx.CursorLim <- 0
